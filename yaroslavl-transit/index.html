@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d5c75" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10171c" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Маршруты Ярославля">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Планировщик маршрутов общественного транспорта Ярославля: автобусы, троллейбусы, трамваи. Поиск по адресам, остановкам, карта в реальном времени.">
+  <title>Маршруты Ярославля — Планировщик транспорта</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+  <link rel="preconnect" href="https://nominatim.openstreetmap.org" crossorigin>
+  <link rel="preconnect" href="https://overpass-api.de" crossorigin>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <script type="module" src="/src/main.js" defer></script>
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <a href="#main" class="skip-link">Перейти к основному содержимому</a>
+
+  <main id="main" class="app">
+    <section class="panel" aria-label="Планировщик маршрута">
+      <header class="panel-header">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none" width="44" height="44"><rect width="44" height="44" rx="12" fill="currentColor"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="25" font-weight="700" fill="white">Я</text></svg>
+        </div>
+        <div class="title-block">
+          <h1>Маршруты Ярославля</h1>
+          <p class="subtitle">Автобусы • Троллейбусы • Трамваи</p>
+        </div>
+        <button class="install-btn" id="installBtn" type="button" aria-label="Установить приложение" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Установить</span>
+        </button>
+      </header>
+
+      <div class="panel-content">
+        <form id="routeForm" class="route-form" novalidate>
+          <div class="field-group">
+            <label for="from">Откуда</label>
+            <div class="input-wrapper" data-field="from">
+              <svg class="input-icon from-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+              <input type="text" id="from" name="from" autocomplete="off" placeholder="Улица, дом или остановка" aria-describedby="from-hint" required>
+              <button type="button" class="clear-btn" aria-label="Очистить" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <span id="from-hint" class="hint">Нажмите на карту или выберите из подсказок</span>
+          </div>
+
+          <div class="swap-btn" id="swapBtn" type="button" aria-label="Поменять местами">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16l5-5-5-5"/><path d="M17 8l5 5-5 5"/></svg>
+          </div>
+
+          <div class="field-group">
+            <label for="to">Куда</label>
+            <div class="input-wrapper" data-field="to">
+              <svg class="input-icon to-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <input type="text" id="to" name="to" autocomplete="off" placeholder="Улица, дом или остановка" aria-describedby="to-hint" required>
+              <button type="button" class="clear-btn" aria-label="Очистить" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <span id="to-hint" class="hint">Нажмите на карту или выберите из подсказок</span>
+          </div>
+
+          <div class="suggestions" id="suggestions" aria-live="polite" hidden></div>
+
+          <div class="street-search">
+            <label for="streetQuery" class="visually-hidden">Поиск улицы</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="search" id="streetQuery" placeholder="Найти улицу (например: «Свободы»)">
+              <button type="button" id="streetSearchBtn" class="btn btn-secondary">Найти</button>
+            </div>
+          </div>
+
+          <fieldset class="modes" aria-label="Виды транспорта">
+            <legend>Транспорт</legend>
+            <div class="mode-chips">
+              <label class="mode-chip" data-mode="bus">
+                <input type="checkbox" name="mode" value="bus" checked>
+                <span class="chip-content">
+                  <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 19h-2a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
+                  <span>Автобус</span>
+                </span>
+              </label>
+              <label class="mode-chip" data-mode="trolleybus">
+                <input type="checkbox" name="mode" value="trolleybus" checked>
+                <span class="chip-content">
+                  <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 19h-2a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><path d="M2 19h20"/><path d="M9 19v-5"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
+                  <span>Троллейбус</span>
+                </span>
+              </label>
+              <label class="mode-chip" data-mode="tram">
+                <input type="checkbox" name="mode" value="tram" checked>
+                <span class="chip-content">
+                  <svg class="mode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 13h18"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>
+                  <span>Трамвай</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="time-row">
+            <label for="departureTime" class="visually-hidden">Время отправления</label>
+            <input type="time" id="departureTime" name="time">
+            <button type="submit" id="findRouteBtn" class="btn btn-primary" disabled>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <span>Найти маршрут</span>
+            </button>
+          </div>
+
+          <output id="status" class="status" aria-live="polite">Загружаю данные транспорта…</output>
+        </form>
+
+        <section class="results" id="results" aria-label="Найденные маршруты" hidden>
+          <header class="results-header">
+            <h2>Маршруты</h2>
+            <span class="results-count" id="resultsCount"></span>
+          </header>
+          <div class="routes-list" id="routesList" role="list"></div>
+        </section>
+
+        <footer class="panel-footer">
+          <p>Данные: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> • Расписания условные (нет в OSM)</p>
+        </footer>
+      </div>
+    </section>
+
+    <div id="map" class="map" role="application" aria-label="Карта Ярославля с маршрутами"></div>
+  </main>
+
+  <dialog id="installDialog" class="install-dialog">
+    <div class="dialog-content">
+      <button class="dialog-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <h3>Добавить на главный экран</h3>
+      <p id="installHint"></p>
+    </div>
+  </dialog>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
